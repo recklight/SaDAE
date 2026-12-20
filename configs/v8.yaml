@@ -1,0 +1,91 @@
+# configs/v8.yaml: SaDAE-CRN.
+#
+# The ResMLP backbone of configs/v8_res5.yaml with the 1-D convolutional front
+# end (model.frontend: conv) and a 2-layer bidirectional LSTM with 512 units per
+# direction after dense layer 1 (model.rnn: lstm). Training uses runs of
+# train.seq_len consecutive frames; inference runs over whole utterances. The
+# paper's CRN uses --set model.dropout=0.0; 100 epochs.
+
+paths:
+  timit: data/TIMIT
+  noise_raw: data/noise_db
+  work: data/work_v5
+  runs: runs
+
+audio:
+  sr: 16000
+  n_fft: 512        # 32 ms frames -> 257 bins
+  hop_length: 256   # 16 ms shift
+  window: hamming
+
+data:
+  seed: 2019
+  noisy_subtype: FLOAT
+  train_versions: 5
+  train_snrs: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  test_snrs: [-5, 0, 5, 10]
+  train_noises:
+    - musan/noise/*/*.wav       # free-sound/ and sound-bible/
+  # the clip length used in the original experiments; shorter
+  # files would be tiled many times over one utterance
+  noise_min_seconds: 1.0
+  noise_order: shuffle
+  test_noises:
+    metro: demand/TMETRO/ch01.wav
+    street: demand/STRAFFIC/ch01.wav
+    cafeteria: demand/PCAFETER/ch01.wav
+    babble: noisex92/babble.mat
+  seen_test_noises:
+    - musan/noise/sound-bible/noise-sound-bible-0048.wav   # Night Rain In Russian City, 62.6 s
+    - musan/noise/sound-bible/noise-sound-bible-0015.wav   # City Ambiance, 22.2 s
+    - musan/noise/sound-bible/noise-sound-bible-0032.wav   # Footsteps On Cement, 25.2 s
+
+features:
+  context: 5
+  labels: vad
+
+model:
+  sfe_hidden: [1024, 1024, 1024]
+  sfe_dropout: 0.3
+  speaker_pooling: utterance
+  dae_hidden: 2048
+  dae_layers: 5
+  concat_after: 2
+  dropout: 0.2
+  activation: relu
+  init_std: 0.05
+  output: mask
+  skip_connections: true
+  frontend: conv
+  conv_channels: [32, 64, 64]
+  conv_kernel: 5
+  conv_strides: [1, 2, 2]
+  rnn: lstm
+  rnn_hidden: 512
+  rnn_layers: 2
+  rnn_after: 1
+  rnn_bidirectional: true
+
+train:
+  seed: 2019
+  device: cuda
+  tf32: true
+  batch_size: 5120
+  lr: 1.0e-3
+  lr_schedule: cosine
+  lr_min: 1.0e-6
+  momentum_decay: 4.0e-3
+  sfe_from: sfe5_wd05_ls10
+  sfe_epochs: 120
+  sfe_select: utt_acc
+  sfe_dynamic_mix: true
+  sfe_snrs: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+             11, 12, 13, 14, 15, 16, 17, 18, 19, 20, .inf]
+  sfe_weight_decay: 0.05
+  sfe_label_smoothing: 0.1
+  dae_dynamic_mix: true
+  spe_epochs: 100
+  ddae_epochs: 100
+  seq_len: 100
+  val_fraction: 0.05
+  val_split: utterance

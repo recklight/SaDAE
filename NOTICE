@@ -1,0 +1,46 @@
+SaDAE: speaker-aware deep denoising autoencoder (PyTorch)
+Copyright 2026 Fu-Kai Chuang
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE),
+except where noted below. No audio corpora and no trained models are included.
+
+-------------------------------------------------------------------------------
+Patent notice
+
+Taiwan invention patent TWI749547 (application 109115334, filed 2020-05-08,
+granted 2021-12-11) is owned by Yuan Ze University. Its inventors are the five
+authors of [1] in README.md. Its claims recite a deep-learning speech
+enhancement system with a speaker-feature network.
+
+-------------------------------------------------------------------------------
+MP-SENet
+https://github.com/yxlu-0102/MP-SENet
+MIT License, Copyright (c) 2023 Yexin Lu; full text in LICENSES/MP-SENet.txt.
+
+sadae/mpsenet.py is adapted from models/model.py, models/transformer.py,
+models/discriminator.py, dataset.py, and utils.py. Module names and layouts are
+kept, so the authors' checkpoints load unchanged. The changes are listed in the
+module's docstring:
+- nn.MultiheadAttention and the GRU take batch_first arguments (False, as
+  upstream, for the published checkpoints);
+- attention runs with need_weights=False (same output, less memory);
+- the PESQ targets of the metric discriminator are computed in a process pool
+  instead of joblib;
+- the conformer variant, unused by MP-SENet, is left out.
+
+sadae/wave_train.py adapts the training step of MP-SENet's train.py. Its
+docstring lists what differs: the best checkpoint is chosen on a hold-out of
+training utterances instead of the test set, and an interrupted run resumes
+from its last validation.
+
+-------------------------------------------------------------------------------
+paper/: the paper and its supplementary material, licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).
+
+-------------------------------------------------------------------------------
+Dependencies
+
+The dependencies are installed separately and are not redistributed here; each
+has its own license, among them kudio (MIT), PyTorch (BSD-3-Clause), pystoi
+(MIT), and pesq (MIT for the Python package; it contains the ITU-T P.862
+reference implementation, whose terms of use are set by the ITU-T).

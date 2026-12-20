@@ -1,0 +1,76 @@
+# VoiceBank+DEMAND (28-talker version), the standard enhancement benchmark:
+# 11,572 training pairs (28 talkers; SNR 0/5/10/15 dB), 824 test pairs (2 unseen
+# talkers, unseen DEMAND noises, 2.5/7.5/12.5/17.5 dB), resampled to 16 kHz by
+# `prepare` (sadae/vbd.py). Literature protocol: train on the given pairs, report
+# wide-band PESQ, CSIG, CBAK, COVL, SSNR, STOI (metrics.VB_METRICS).
+# Model: SaDAE-ResMLP (2048 x 5, ReLU + residual + LayerNorm, mask output,
+# dropout 0); the SFE is trained here on the 28 VoiceBank talkers.
+# Remixing the corpus' own noise (noisy - clean of every training pair, written to
+# <work>/noise/train) is a variant: --set train.sfe_dynamic_mix=true
+# --set train.dae_dynamic_mix=true.
+
+paths:
+  timit: data/TIMIT
+  noise_raw: data/work_vbd/noise/train
+  work: data/work_vbd
+  vbd: data/vbd
+  runs: runs
+
+audio:
+  sr: 16000
+  n_fft: 512        # 32 ms frames -> 257 bins
+  hop_length: 256   # 16 ms shift
+  window: hamming
+
+data:
+  corpus: vbd
+  seed: 2019
+  noisy_subtype: FLOAT
+  train_versions: 1
+  train_snrs: [0, 5, 10, 15]
+  test_snrs: [2.5, 7.5, 12.5, 17.5]
+  # the remix variant draws from the training pairs' own noise
+  train_noises:
+    - "*.wav"
+  noise_min_seconds: 0.0
+  noise_order: rotate
+
+features:
+  context: 5
+  labels: vad
+
+model:
+  sfe_hidden: [1024, 1024, 1024]
+  sfe_dropout: 0.3
+  speaker_pooling: utterance
+  dae_hidden: 2048
+  dae_layers: 5
+  concat_after: 2
+  dropout: 0.0
+  activation: relu
+  init_std: 0.05
+  output: mask
+  skip_connections: true
+
+train:
+  seed: 2019
+  device: cuda
+  tf32: true
+  batch_size: 5120
+  lr: 1.0e-3
+  lr_schedule: cosine
+  lr_min: 1.0e-6
+  momentum_decay: 4.0e-3
+  sfe_from: null
+  sfe_epochs: 120
+  sfe_select: utt_acc
+  sfe_dynamic_mix: false
+  sfe_snrs: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+             11, 12, 13, 14, 15, 16, 17, 18, 19, 20, .inf]
+  sfe_weight_decay: 0.05
+  sfe_label_smoothing: 0.1
+  dae_dynamic_mix: false
+  spe_epochs: 100
+  ddae_epochs: 100
+  val_fraction: 0.05
+  val_split: utterance

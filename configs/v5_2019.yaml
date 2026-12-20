@@ -1,0 +1,81 @@
+# configs/v5_2019.yaml: the 2019 settings on the data of configs/v5.yaml
+# (the 2019 settings of the paper, Section S-IX of its supplement).
+#
+# Same data and test sets as configs/v5.yaml (data/work_v5), so its rows compare
+# directly with v5 and v7. The networks and their training follow the 2019 paper
+# and its code (https://github.com/recklight/SaDAE-matlab):
+#   SFE        3 x 1024 ReLU, softmax over the 462 talkers + non-speech, no
+#              dropout, 40 epochs on the fixed mixtures, checkpoint by frame
+#              accuracy on a random 2% of the frames
+#   S~         the SFE's last hidden layer per frame, not pooled
+#              (model.speaker_pooling: frame)
+#   SpE-DDAE   "7 layers", read as five hidden layers of 2,048 sigmoid units
+#              with S~ after layer 2; dropout 0.67; mapping output (the clean
+#              LPS of the centre frame); MSE
+#   DDAE       the same network without S~
+#   training   NAdam, learning rate 1e-4 (constant), batch 5,120, N(0, 0.05)
+#              initialization, 300 epochs, fixed mixtures
+# The SFE is trained in the run itself (train sfe), not borrowed.
+
+paths:
+  timit: data/TIMIT
+  noise_raw: data/noise_db
+  work: data/work_v5
+  runs: runs
+
+audio:
+  sr: 16000
+  n_fft: 512        # 32 ms frames -> 257 bins
+  hop_length: 256   # 16 ms shift
+  window: hamming
+
+data:
+  seed: 2019
+  noisy_subtype: FLOAT
+  train_versions: 5
+  train_snrs: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  test_snrs: [-5, 0, 5, 10]
+  train_noises:
+    - musan/noise/*/*.wav       # free-sound/ and sound-bible/
+  # the clip length used in the original experiments; shorter
+  # files would be tiled many times over one utterance
+  noise_min_seconds: 1.0
+  noise_order: shuffle
+  test_noises:
+    metro: demand/TMETRO/ch01.wav
+    street: demand/STRAFFIC/ch01.wav
+    cafeteria: demand/PCAFETER/ch01.wav
+    babble: noisex92/babble.mat
+  seen_test_noises:
+    - musan/noise/sound-bible/noise-sound-bible-0048.wav   # Night Rain In Russian City, 62.6 s
+    - musan/noise/sound-bible/noise-sound-bible-0015.wav   # City Ambiance, 22.2 s
+    - musan/noise/sound-bible/noise-sound-bible-0032.wav   # Footsteps On Cement, 25.2 s
+
+features:
+  context: 5
+  labels: vad
+
+model:
+  sfe_hidden: [1024, 1024, 1024]
+  # SpE-DDAE / DDAE backbone. The paper's "seven layers, speaker feature fed
+  # into the third layer (3,072 nodes)" is read as 5 hidden layers of 2,048
+  # with the speaker feature joining after hidden layer 2, as in the
+  # commented-out layers of the original SaDAE_MatPy.py.
+  dae_hidden: 2048
+  dae_layers: 5
+  concat_after: 2
+  dropout: 0.67
+  activation: sigmoid
+  init_std: 0.05    # Keras 'normal' initializer
+
+train:
+  seed: 2019
+  device: cuda
+  tf32: true
+  batch_size: 5120
+  lr: 1.0e-4
+  momentum_decay: 4.0e-3   # Keras Nadam(schedule_decay=0.004)
+  sfe_epochs: 40
+  spe_epochs: 300
+  ddae_epochs: 300
+  val_fraction: 0.02

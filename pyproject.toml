@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sadae"
+version = "1.0"
+description = "SaDAE, the speaker-aware deep denoising autoencoder for speech enhancement: PyTorch implementation and analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
+dependencies = [
+    "kudio>=3.9,<4",
+    "torch>=2.6",
+    "numpy",
+    "scipy",
+    "soundfile",
+    "librosa",
+    "pystoi",
+    "pandas",
+    "pyyaml",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+pesq = ["pesq"]
+
+[project.urls]
+Repository = "https://github.com/recklight/SaDAE"
+"Original implementation" = "https://github.com/recklight/SaDAE-matlab"
+Paper = "https://doi.org/10.21437/Interspeech.2019-2108"
+
+[tool.setuptools.packages.find]
+include = ["sadae*"]

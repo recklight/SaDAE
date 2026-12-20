@@ -1,0 +1,89 @@
+# configs/v7.yaml: the improved recipe (the default configuration).
+#
+# The data, features, and network of configs/v5.yaml, with two changes to the
+# training of the denoising network:
+#   model.output: mask          the last layer gives a gain per frequency bin: the
+#                               log10 of a sigmoid power mask (at most 0 dB) added
+#                               to the noisy centre frame
+#   train.dae_dynamic_mix: true the training mixtures are redrawn every epoch on
+#                               the GPU (noise, crop, SNR); validation keeps the
+#                               fixed mixtures
+# and 200 epochs (about 3.4 h for SaDAE and 3.1 h for DDAE on an RTX A2000).
+# The improved recipe of the paper's Table I adds --set model.dropout=0.0 to both
+# networks (the dropout chosen by the same rule for SaDAE and DDAE); the dropout 0.2
+# below is the setting of its Table II, Fig. 2, and the controls C1-C3.
+# The SFE is borrowed from the run sfe5_wd05_ls10 (train.sfe_from; README,
+# "Usage"); the train.sfe_* settings below are the ones it was trained with.
+
+paths:
+  timit: data/TIMIT
+  noise_raw: data/noise_db
+  work: data/work_v5
+  runs: runs
+
+audio:
+  sr: 16000
+  n_fft: 512        # 32 ms frames -> 257 bins
+  hop_length: 256   # 16 ms shift
+  window: hamming
+
+data:
+  seed: 2019
+  noisy_subtype: FLOAT
+  train_versions: 5
+  train_snrs: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  test_snrs: [-5, 0, 5, 10]
+  train_noises:
+    - musan/noise/*/*.wav       # free-sound/ and sound-bible/
+  # the clip length used in the original experiments; shorter
+  # files would be tiled many times over one utterance
+  noise_min_seconds: 1.0
+  noise_order: shuffle
+  test_noises:
+    metro: demand/TMETRO/ch01.wav
+    street: demand/STRAFFIC/ch01.wav
+    cafeteria: demand/PCAFETER/ch01.wav
+    babble: noisex92/babble.mat
+  seen_test_noises:
+    - musan/noise/sound-bible/noise-sound-bible-0048.wav   # Night Rain In Russian City, 62.6 s
+    - musan/noise/sound-bible/noise-sound-bible-0015.wav   # City Ambiance, 22.2 s
+    - musan/noise/sound-bible/noise-sound-bible-0032.wav   # Footsteps On Cement, 25.2 s
+
+features:
+  context: 5
+  labels: vad
+
+model:
+  sfe_hidden: [1024, 1024, 1024]
+  sfe_dropout: 0.3
+  speaker_pooling: utterance
+  dae_hidden: 2048
+  dae_layers: 5
+  concat_after: 2
+  dropout: 0.2
+  activation: sigmoid
+  init_std: 0.05
+  output: mask
+
+train:
+  seed: 2019
+  device: cuda
+  tf32: true
+  batch_size: 5120
+  lr: 1.0e-3
+  lr_schedule: cosine
+  lr_min: 1.0e-6
+  momentum_decay: 4.0e-3
+  sfe_from: sfe5_wd05_ls10
+  sfe_epochs: 120
+  sfe_select: utt_acc
+  sfe_dynamic_mix: true
+  sfe_snrs: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+             11, 12, 13, 14, 15, 16, 17, 18, 19, 20, .inf]
+  sfe_weight_decay: 0.05
+  sfe_label_smoothing: 0.1
+  dae_dynamic_mix: true
+  spe_epochs: 200
+  ddae_epochs: 200
+  val_fraction: 0.05
+  val_split: utterance

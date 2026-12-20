@@ -1,0 +1,20 @@
+# SaDAE: the versions this project was tested with (Windows 11, CPython 3.10.11,
+# RTX A2000, CUDA 12.4). Install with:  pip install -r requirements.txt
+# On another platform replace the torch line and the extra index with the wheel
+# for your CUDA or CPU build (https://pytorch.org/get-started/locally/).
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+torch==2.6.0+cu124
+kudio==3.9.0          # the author's audio toolkit; all scores were computed with 3.9.0
+numpy==2.2.6
+scipy==1.15.3
+soundfile==0.14.0
+librosa==0.11.0       # used by kudio's STFT
+pystoi==0.4.1
+pandas==2.3.3
+PyYAML==6.0.3
+tqdm==4.70.1
+
+# PESQ (used through kudio.pesq). No Windows wheel on PyPI: building it needs
+# the MSVC C++ build tools (Visual Studio "Desktop development with C++").
+pesq==0.0.4
